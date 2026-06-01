@@ -1,0 +1,51 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Tool caches
+.mypy_cache/
+.mpl-cache/
+.ruff_cache/
+.coverage
+coverage.xml
+.pytest_cache/
+
+# Terraform
+infrastructure/**/.terraform.lock.hcl
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+#ide
+.idea
+.vscode/
+.DS_Store
+~$*
+
+#agents
+.claude
+
+#license
+*.lic
+
+# Local data downloads
+data/
+
+# Generated analysis outputs
+results/
+
+# Local GitHub export copy
+github-export/
