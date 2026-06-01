@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Consolidated Fraud Detection POC Report: UC1, UC3, and UC4</title>
+  <style>
+    @page { margin: 0.7in; }
+    body {
+      color: #1f2933;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.45;
+      margin: 34px;
+    }
+    h1 {
+      color: #111827;
+      font-size: 24pt;
+      line-height: 1.15;
+      margin: 0 0 8px 0;
+    }
+    h2 {
+      border-bottom: 2px solid #d9e2ec;
+      color: #102a43;
+      font-size: 16pt;
+      margin: 26px 0 10px 0;
+      padding-bottom: 4px;
+    }
+    h3 {
+      color: #243b53;
+      font-size: 12.5pt;
+      margin: 18px 0 7px 0;
+    }
+    p { margin: 8px 0; text-align: justify; }
+    ul { margin: 6px 0 10px 22px; }
+    li { margin: 3px 0; }
+    .cover {
+      border-bottom: 4px solid #102a43;
+      margin-bottom: 18px;
+      padding-bottom: 18px;
+    }
+    .subtitle { color: #52606d; font-size: 12pt; margin-top: 6px; }
+    .meta { color: #52606d; font-size: 9.5pt; margin-top: 12px; }
+    .callout {
+      background: #f4f7fb;
+      border-left: 5px solid #284b63;
+      margin: 14px 0;
+      padding: 10px 12px;
+    }
+    .risk {
+      background: #fff7ed;
+      border-left: 5px solid #b45f06;
+      margin: 14px 0;
+      padding: 10px 12px;
+    }
+    table {
+      border-collapse: collapse;
+      font-size: 9.5pt;
+      margin: 10px 0 14px 0;
+      width: 100%;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 7px;
+      vertical-align: top;
+    }
+    th {
+      background: #eaf0f6;
+      color: #102a43;
+      text-align: left;
+    }
+    figure { margin: 15px 0 18px 0; page-break-inside: avoid; }
+    img { max-width: 100%; width: 100%; }
+    figcaption { color: #52606d; font-size: 9pt; margin-top: 4px; }
+    code {
+      background: #f2f4f7;
+      border-radius: 3px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 9pt;
+      padding: 1px 3px;
+    }
+    .page-break { page-break-before: always; }
+  </style>
+</head>
+<body>
+  <div class="cover">
+    <h1>Consolidated Fraud Detection POC Report: UC1, UC3, and UC4</h1>
+    <div class="subtitle">Event-level anomaly detection results, model agreement, statistical evidence, and delivery alignment.</div>
+    <div class="meta">Generated from local project artifacts on 2026-04-26. Primary sources: UC1, UC3, and UC4 result CSVs under <code>results/</code>.</div>
+  </div>
+
+  <h2>Executive Summary</h2>
+  <p>
+    This document consolidates the UC1, UC3, and UC4 POC outputs into one review-ready report.
+    The report is intentionally direct: these outputs are suspicious-event packages, not supervised
+    fraud determinations. The models do not prove fraud, and the results should not be presented as
+    chargeback-confirmed truth. What they do provide is a ranked, explainable set of events where
+    rule logic, engineered behavior, and unsupervised model agreement point to abnormal activity.
+  </p>
+  <p>
+    UC1 is the cleanest model-agreement package. UC3 is the most selective package. UC4 is the
+    broadest and most operationally clustered package, especially when the expanded 3,610-row
+    consolidated output is used. The best use of these outputs is analyst triage: start with overlap,
+    then review entity concentration, then inspect the behavioral features behind the row.
+  </p>
+  <div class="callout">
+    <strong>Bottom line:</strong> UC1 and UC3 show very tight ensemble agreement on small shortlists.
+    UC4 shows a larger and more diverse suspicious population, with the strongest rows concentrated
+    around recurring card/device clusters. None of the three should be sold as a black-box fraud labeler.
+  </div>
+
+  <table><thead><tr><th>Use Case</th><th>Full Event Matrix</th><th>Rule-Flagged Candidates</th><th>Final Rows</th><th>Final Selection Rate</th><th>Mean Overlap</th><th>Max Overlap</th></tr></thead><tbody><tr><td>UC1</td><td>3,510,325</td><td>832</td><td>100</td><td>0.0028%</td><td>9.72</td><td>10</td></tr><tr><td>UC3</td><td>3,510,325</td><td>54</td><td>54</td><td>0.0015%</td><td>12</td><td>12</td></tr><tr><td>UC4</td><td>3,510,018</td><td>162,981</td><td>3,610</td><td>0.1028%</td><td>1.66</td><td>9</td></tr></tbody></table>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/population_to_final_rows.png" alt="Final consolidated row counts by use case." /><figcaption>Final consolidated row counts by use case.</figcaption></figure>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/rule_flagged_population.png" alt="Rule-flagged candidate population used to anchor or focus the anomaly workflow." /><figcaption>Rule-flagged candidate population used to anchor or focus the anomaly workflow.</figcaption></figure>
+
+  <h2>POC Delivery Alignment</h2>
+  <p>
+    The report follows the practical requirements reflected in the POC materials and implementation:
+    event-level outputs, clear entity context, Pattern or rule alignment, multiple anomaly families,
+    model agreement rather than single-score dependence, and a reviewable final artifact. The work also
+    keeps the important caveat visible: unsupervised anomaly ranking is a triage mechanism. It needs
+    analyst review, case linkage, and downstream validation before operational action.
+  </p>
+  <ul>
+    <li><strong>Event-level reviewability:</strong> final rows retain purchase, device, account, merchant, time, amount, and funding-source context.</li>
+    <li><strong>Behavioral features:</strong> features are causal rolling-window indicators rather than post-hoc labels.</li>
+    <li><strong>Rule alignment:</strong> UC1 uses cards-per-device Pattern anchors; UC3 uses ZIP-velocity LOW/HIGH anchors; UC4 uses card/device spread and physical-card behavior.</li>
+    <li><strong>Ensemble approach:</strong> OOSPCA, REPCA, HBA, and ECOD are used to reduce dependence on one detector family.</li>
+    <li><strong>Deliverable shape:</strong> the final outputs are compact enough to review and include the backing CSV, JSON, build summary, and per-model exports where available.</li>
+  </ul>
+
+  <h2>Methodology</h2>
+  <p>
+    Each use case follows the same broad delivery pattern. First, a causal event-level matrix is built
+    from the source transactions. Second, rule or Pattern indicators are calculated so the model output
+    can be compared against a business-readable suspicious behavior definition. Third, multiple SML
+    anomaly models are trained or retained across four families: OOSPCA, REPCA, HBA, and ECOD. Fourth,
+    candidate events are scored and consolidated by event identity. The final ranking gives priority to
+    overlap count, then average model rank, and then use-case-specific support fields.
+  </p>
+  <p>
+    The report does not normalize all raw model scores into one artificial universal score. That would
+    make the output look cleaner than it really is. OOSPCA, REPCA, HBA, and ECOD expose different score
+    distributions and should be interpreted within family. The combined ranking is therefore based on
+    agreement and rank stability rather than pretending that every score is measured on the same scale.
+  </p>
+
+  <h2>Cross-Use-Case Comparison</h2>
+  <p>
+    The three use cases are not interchangeable. UC1 is about devices accumulating card credentials.
+    UC3 is about a device moving across ZIP codes too quickly. UC4 is about card-level spread across
+    devices, accounts, ZIPs, and physical-card identities. Comparing raw score values across use cases
+    would be misleading because each model family exposes a different score scale. The safer comparison
+    is final selection rate, overlap count, entity concentration, and the feature profile of the final rows.
+  </p>
+  <table><thead><tr><th>Use Case</th><th>Primary Pattern</th><th>Primary Count</th><th>Primary Entity</th><th>Secondary Count</th><th>Secondary Entity</th><th>Funding Mix</th></tr></thead><tbody><tr><td>UC1</td><td>device-card concentration</td><td>55</td><td>unique devices</td><td>28</td><td>unique accounts</td><td>New: 83; ApplePay: 11; VaultReuse: 6</td></tr><tr><td>UC3</td><td>device ZIP velocity</td><td>25</td><td>unique devices</td><td>51</td><td>unique ZIP codes</td><td>New: 51; ApplePay: 2; VaultReuse: 1</td></tr><tr><td>UC4</td><td>card/device spread</td><td>2,034</td><td>unique UC4 card tokens</td><td>2,116</td><td>unique devices</td><td>VaultReuse: 2,020; New: 1,512; ApplePay: 78</td></tr></tbody></table>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/cross_use_case_behavioral_intensity.png" alt="Selected behavioral intensity indicators from final outputs." /><figcaption>Selected behavioral intensity indicators from final outputs.</figcaption></figure>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/funding_source_mix.png" alt="Funding-source composition across the final consolidated outputs." /><figcaption>Funding-source composition across the final consolidated outputs.</figcaption></figure>
+
+  <h2>Model Agreement</h2>
+  <p>
+    Model agreement is the most important ranking signal in these reports. A row that appears across
+    several model families is more credible than a row that is extreme under only one scoring method.
+    UC1 and UC3 have very high agreement. UC4 has a wider agreement distribution, which is expected
+    because the expanded UC4 output is intentionally broader than the stricter 250-row high-confidence file.
+  </p>
+  <table><thead><tr><th>Use Case</th><th>OOSPCA</th><th>REPCA</th><th>HBA</th><th>ECOD</th></tr></thead><tbody><tr><td>UC1</td><td>289</td><td>298</td><td>193</td><td>192</td></tr><tr><td>UC3</td><td>162</td><td>162</td><td>162</td><td>162</td></tr><tr><td>UC4</td><td>1,500</td><td>1,500</td><td>1,500</td><td>1,500</td></tr></tbody></table>
+  <table><thead><tr><th>Use Case</th><th>Score Field</th><th>Mean</th><th>Median</th><th>P90</th><th>Max</th></tr></thead><tbody><tr><td>UC1</td><td>candidate_score</td><td>9,619.70</td><td>9,882</td><td>9,954.80</td><td>9,999.80</td></tr><tr><td>UC1</td><td>best_oscore</td><td>0.58</td><td>0.00</td><td>2.00</td><td>2.00</td></tr><tr><td>UC1</td><td>best_rescore</td><td>78.23</td><td>55.09</td><td>167.65</td><td>268.18</td></tr><tr><td>UC1</td><td>best_hbascore</td><td>118.50</td><td>118.21</td><td>134.73</td><td>152.04</td></tr><tr><td>UC1</td><td>best_ecodscore</td><td>88.63</td><td>89.33</td><td>99.24</td><td>107.53</td></tr><tr><td>UC3</td><td>candidate_score</td><td>11,988.52</td><td>11,983.25</td><td>12,017.21</td><td>12,022.33</td></tr><tr><td>UC3</td><td>best_oscore</td><td>1.99</td><td>2.00</td><td>2.00</td><td>2.00</td></tr><tr><td>UC3</td><td>best_rescore</td><td>216.91</td><td>182.36</td><td>337.85</td><td>743.35</td></tr><tr><td>UC3</td><td>best_hbascore</td><td>94.67</td><td>94.19</td><td>113.85</td><td>118.02</td></tr><tr><td>UC3</td><td>best_ecodscore</td><td>82.82</td><td>81.49</td><td>93.15</td><td>99.87</td></tr><tr><td>UC4</td><td>candidate_score</td><td>1,395.11</td><td>805</td><td>2,763.60</td><td>9,145.56</td></tr><tr><td>UC4</td><td>best_oscore</td><td>1.87</td><td>2.00</td><td>2.00</td><td>2.00</td></tr><tr><td>UC4</td><td>best_rescore</td><td>396.24</td><td>168.75</td><td>240.04</td><td>9,419.63</td></tr><tr><td>UC4</td><td>best_hbascore</td><td>75.50</td><td>72.90</td><td>95.74</td><td>121.54</td></tr><tr><td>UC4</td><td>best_ecodscore</td><td>59.19</td><td>55.90</td><td>72.76</td><td>109.10</td></tr></tbody></table>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/uc1_overlap_distribution.png" alt="UC1 final rows are concentrated at very high overlap." /><figcaption>UC1 final rows are concentrated at very high overlap.</figcaption></figure>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/uc3_overlap_distribution.png" alt="UC3 final rows show unanimous 12-model agreement." /><figcaption>UC3 final rows show unanimous 12-model agreement.</figcaption></figure>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/uc4_overlap_distribution.png" alt="UC4 expanded output has a wider agreement spread than UC1 or UC3." /><figcaption>UC4 expanded output has a wider agreement spread than UC1 or UC3.</figcaption></figure>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/uc1_model_family_contribution.png" alt="Model family occurrence chart." /><figcaption>Model family occurrence chart.</figcaption></figure><figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/uc3_model_family_contribution.png" alt="Model family occurrence chart." /><figcaption>Model family occurrence chart.</figcaption></figure><figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/uc4_model_family_contribution.png" alt="Model family occurrence chart." /><figcaption>Model family occurrence chart.</figcaption></figure>
+
+  <div class="page-break"></div>
+  <h2>UC1 Detailed Findings</h2>
+  <p>
+    UC1 targets devices that accumulate or use too many cards in short time windows. The final UC1
+    consolidated file contains 100 suspicious events selected from a full matrix
+    of 3,510,325 rows. The selection rate is 0.0028%.
+    The final output is small, concentrated, and strongly supported by the ensemble.
+  </p>
+  <p>
+    Pattern LOW appears on 92 rows and Pattern HIGH appears on 62 rows. Mean cards per device in 24 hours is 4.31; mean rolling decline count is 7.52; mean 24-hour decline rate is 0.9072.
+    The result is consistent with the UC1 target: concentrated card introduction and heavy payment
+    friction around a limited set of devices.
+  </p>
+  <p>
+    The strongest UC1 point is agreement. The mean overlap is 9.72, the
+    median overlap is 10, and the maximum overlap is
+    10. This makes the final 100-row UC1 file a defensible analyst
+    shortlist. It does not make it a confirmed fraud list.
+  </p>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/uc1_feature_profile.png" alt="UC1 feature profile for the final 100 suspicious events." /><figcaption>UC1 feature profile for the final 100 suspicious events.</figcaption></figure>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/uc1_candidate_score_histogram.png" alt="UC1 candidate score distribution for the consolidated output." /><figcaption>UC1 candidate score distribution for the consolidated output.</figcaption></figure>
+  <table><thead><tr><th>Metric</th><th>Mean</th><th>Median</th><th>P90</th><th>Max</th></tr></thead><tbody><tr><td>cards_per_device_1h</td><td>3.76</td><td>4</td><td>5</td><td>8</td></tr><tr><td>cards_per_device_24h</td><td>4.31</td><td>4</td><td>6</td><td>8</td></tr><tr><td>unique_new_cards_24h</td><td>3.82</td><td>4</td><td>5</td><td>8</td></tr><tr><td>rolling_decline_count</td><td>7.52</td><td>7</td><td>13</td><td>21</td></tr><tr><td>decline_rate_24h</td><td>0.91</td><td>1</td><td>1</td><td>1</td></tr><tr><td>candidate_score</td><td>9,619.70</td><td>9,882</td><td>9,954.80</td><td>9,999.80</td></tr></tbody></table>
+  <h3>UC1 Entity Concentration</h3>
+  <p>
+    UC1 should be reviewed primarily by device. The following table shows the largest device
+    concentrations in the final output. A device appearing several times in the final event package is
+    more operationally useful than a one-row mathematical outlier because it suggests repeat behavior.
+  </p>
+  <table><thead><tr><th>Device ID</th><th>Rows</th><th>Share Of UC1 Final</th></tr></thead><tbody><tr><td>47f7c06854ab265e0037931df4e882266d4e3b12407b5ee68987d7dbb703a19e</td><td>8</td><td>8.0000%</td></tr><tr><td>7ca2e123a5316fd48a92c6db972d47260d024b34d33c5f715d5a4a35cf173b6d</td><td>7</td><td>7.0000%</td></tr><tr><td>2b965232401d60f28c42be184994f44b790769ae1ba83fe61cc633d50f48a738</td><td>5</td><td>5.0000%</td></tr><tr><td>d688c2e5cb54e419c8b5a5af3f56d932f85c69a55bf873213e51488030fb5a62</td><td>4</td><td>4.0000%</td></tr><tr><td>c93aef26489210e7ed1cd5ff1e7721d56fd57ed8b86f533121096372540dde46</td><td>3</td><td>3.0000%</td></tr><tr><td>4f7fa8bfca3887a9c236b3041f10f5f0c999525a20b0d441141d21433683bcec</td><td>3</td><td>3.0000%</td></tr><tr><td>522b1012bf6df26db741c927813269b4abe8ce6f6066abe2691a33486ab22d20</td><td>3</td><td>3.0000%</td></tr><tr><td>38a683d81545efa06f6382cfdc1951878145a2b48dd8c4beea9b2d09f69c59e8</td><td>3</td><td>3.0000%</td></tr></tbody></table>
+  <h3>UC1 Front-Of-File Examples</h3>
+  <table><thead><tr><th>purchaseId</th><th>deviceId</th><th>utcTime</th><th>fundingSource</th><th>totalValue</th><th>overlap_count</th><th>candidate_score</th></tr></thead><tbody><tr><td>a597072a81ef7df27775ef0b073eca842c592b5f1ad5a58cae78d8b0ffba64a7</td><td>7ca2e123a5316fd48a92c6db972d47260d024b34d33c5f715d5a4a35cf173b6d</td><td>1763466480000</td><td>New</td><td>325</td><td>10</td><td>9,999.80</td></tr><tr><td>e0878d1c58ad1561aed984b9ce989babc84465cbe1cb608a53b6b4cb3745d259</td><td>1a30b167e89569220a344366b962c0e756fb43e21b3e5bdf5f457d057da8ba17</td><td>1756753373856</td><td>New</td><td>5</td><td>10</td><td>9,973.70</td></tr><tr><td>87728fd129922d0d81d5c2e1b96efa3827fdf9bf3b72c0178ad9135c588e68d3</td><td>7ca2e123a5316fd48a92c6db972d47260d024b34d33c5f715d5a4a35cf173b6d</td><td>1763466215823</td><td>VaultReuse</td><td>325</td><td>10</td><td>9,972</td></tr><tr><td>c23a56b6f7cb9614dfa0922a6c0cf16524f567cfa6e03522c6b3e6c16f09d494</td><td>2b965232401d60f28c42be184994f44b790769ae1ba83fe61cc633d50f48a738</td><td>1755267729695</td><td>New</td><td>24.50</td><td>10</td><td>9,970.80</td></tr><tr><td>ecdb245930284cd801a5d3d5e5c6e0ce66e49304d8c8bf6c7bdf112d0b7d45c9</td><td>d688c2e5cb54e419c8b5a5af3f56d932f85c69a55bf873213e51488030fb5a62</td><td>1764599171266</td><td>New</td><td>98</td><td>10</td><td>9,969.50</td></tr><tr><td>25a88ce6afd345a0e2cc0897ed61f73d6e7aa73b8817b7eb8faab06a8c515a82</td><td>47f7c06854ab265e0037931df4e882266d4e3b12407b5ee68987d7dbb703a19e</td><td>1753960530721</td><td>New</td><td>21</td><td>10</td><td>9,968.60</td></tr><tr><td>d6e40a38ab4a06ca9c2710e40006b9132f81ee3cbe231e49409c3185fa3ea081</td><td>47f7c06854ab265e0037931df4e882266d4e3b12407b5ee68987d7dbb703a19e</td><td>1753960052149</td><td>New</td><td>21</td><td>10</td><td>9,963.40</td></tr><tr><td>9c6a0f6227794ae67b7be2b9e313f20c08ee613267112a03f10d922353679ccf</td><td>2b965232401d60f28c42be184994f44b790769ae1ba83fe61cc633d50f48a738</td><td>1755267574672</td><td>New</td><td>24.50</td><td>10</td><td>9,959.30</td></tr></tbody></table>
+  <div class="risk">
+    <strong>UC1 limitation:</strong> the final package is intentionally rule-anchored. That improves
+    explainability, but it can underrepresent abnormal behavior outside the cards-per-device pattern.
+    The REPCA full-population export partly addresses this, but operational validation is still needed.
+  </div>
+
+  <h2>UC3 Detailed Findings</h2>
+  <p>
+    UC3 targets rapid ZIP-code movement by the same device. It is the most selective of the three
+    packages. Only 54 rows met the UC3 rule-flag conditions out of
+    3,510,325 source rows, and all 54 final rows were
+    retained in the consolidated result. The final selection rate is 0.0015%.
+  </p>
+  <p>
+    LOW ZIP velocity appears on 54 rows and HIGH ZIP velocity appears on 13 rows. Mean unique ZIPs per device in 10 minutes is 6.93; mean failed transactions in 1 hour is 7.63; median seconds since previous event is 27.53.
+    This is a severe behavioral profile: rapid geographic movement, repeated failures, and compressed
+    event timing. The package is small enough for direct manual review.
+  </p>
+  <p>
+    The most important UC3 result is unanimous agreement. Every final UC3 event appears across all 12
+    retained models. That is a strong stability signal for an unsupervised workflow, especially because
+    the 12 models span PCA-style, robust PCA-style, histogram-based, and empirical-distribution methods.
+  </p>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/uc3_feature_profile.png" alt="UC3 ZIP velocity and payment-friction profile for final events." /><figcaption>UC3 ZIP velocity and payment-friction profile for final events.</figcaption></figure>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/uc3_candidate_score_histogram.png" alt="UC3 candidate score distribution for the consolidated output." /><figcaption>UC3 candidate score distribution for the consolidated output.</figcaption></figure>
+  <table><thead><tr><th>Metric</th><th>Mean</th><th>Median</th><th>P90</th><th>Max</th></tr></thead><tbody><tr><td>unique_zips_device_10m</td><td>6.93</td><td>6</td><td>9</td><td>11</td></tr><tr><td>unique_zips_device_1h</td><td>7</td><td>6</td><td>9</td><td>11</td></tr><tr><td>failed_txns_device_1h</td><td>7.63</td><td>7</td><td>10</td><td>15</td></tr><tr><td>decline_rate_24h</td><td>0.97</td><td>1</td><td>1</td><td>1</td></tr><tr><td>seconds_since_prev_event</td><td>59.70</td><td>27.53</td><td>123.41</td><td>492.41</td></tr><tr><td>candidate_score</td><td>11,988.52</td><td>11,983.25</td><td>12,017.21</td><td>12,022.33</td></tr></tbody></table>
+  <h3>UC3 Entity Concentration</h3>
+  <p>
+    UC3 is device-led, but ZIP-code spread is the behavior that makes the device suspicious. Repeat
+    devices should be reviewed with their ZIP sequence, failure pattern, and event spacing rather than
+    as isolated rows.
+  </p>
+  <table><thead><tr><th>Device ID</th><th>Rows</th><th>Share Of UC3 Final</th></tr></thead><tbody><tr><td>104e2d7c04523ef6441573cb6454b5b0c82c8ec42d3d4cd7561126737454feae</td><td>8</td><td>14.8148%</td></tr><tr><td>923af3da9b48c6faedffcf5b9cd5a51cef13e4517dd1b6c0327799208205d037</td><td>6</td><td>11.1111%</td></tr><tr><td>25b7c6e3cbb50889e1d4dc932492f996685401bdc5bc4172c9748575c3fee7bf</td><td>5</td><td>9.2593%</td></tr><tr><td>f2fa2d7bfc73a4703665ffa6e60b78e1d65a21827294908045200e7558d4f19e</td><td>5</td><td>9.2593%</td></tr><tr><td>036559db52ae08715a2dbdc15beea926de49cf09f4171ae5c67e1e67cf719528</td><td>3</td><td>5.5556%</td></tr><tr><td>4b0bbc1d5259c9687eeeecba9f11b870964556dc120c9c694ef814986aa1ddca</td><td>3</td><td>5.5556%</td></tr><tr><td>3bf61b5908641c1ea4adb771ca750d14845e4e25d7d586bb744efb59a05346db</td><td>3</td><td>5.5556%</td></tr><tr><td>e46d9d4fb4c1690cb53bbd8b1c0a2b0a5d3648119760e04e07600111715e38a1</td><td>3</td><td>5.5556%</td></tr></tbody></table>
+  <table><thead><tr><th>ZIP Code</th><th>Rows</th><th>Share Of UC3 Final</th></tr></thead><tbody><tr><td>00000</td><td>2</td><td>3.7037%</td></tr><tr><td>02155</td><td>2</td><td>3.7037%</td></tr><tr><td>97130</td><td>2</td><td>3.7037%</td></tr><tr><td>12345</td><td>1</td><td>1.8519%</td></tr><tr><td>02110</td><td>1</td><td>1.8519%</td></tr><tr><td>02052</td><td>1</td><td>1.8519%</td></tr><tr><td>92121</td><td>1</td><td>1.8519%</td></tr><tr><td>6756</td><td>1</td><td>1.8519%</td></tr></tbody></table>
+  <h3>UC3 Front-Of-File Examples</h3>
+  <table><thead><tr><th>purchaseId</th><th>deviceId</th><th>utcTime</th><th>zipCode</th><th>fundingSource</th><th>overlap_count</th><th>candidate_score</th></tr></thead><tbody><tr><td>0a6cd410cd149cffa402a7f9c40cbaa47a0bf0ab896dc13fa31e3f45dad8eae6</td><td>104e2d7c04523ef6441573cb6454b5b0c82c8ec42d3d4cd7561126737454feae</td><td>1754997882513</td><td>12345</td><td>New</td><td>12</td><td>12,022.33</td></tr><tr><td>4ee3ab677e3d4952ade9fab3c7da76c718d72badf4218352affac759fe3aba80</td><td>104e2d7c04523ef6441573cb6454b5b0c82c8ec42d3d4cd7561126737454feae</td><td>1754997873188</td><td>00000</td><td>New</td><td>12</td><td>12,022.08</td></tr><tr><td>d433168089ebbbd42b3cfd40bbf957c3b4fce57daaa92fa5a144f76cb8e3a7a4</td><td>104e2d7c04523ef6441573cb6454b5b0c82c8ec42d3d4cd7561126737454feae</td><td>1754997839869</td><td>02110</td><td>New</td><td>12</td><td>12,020.33</td></tr><tr><td>ba2c29f092c960617381217363d02c89120f9a17361504b31d311e0d6f3a352e</td><td>104e2d7c04523ef6441573cb6454b5b0c82c8ec42d3d4cd7561126737454feae</td><td>1754997755383</td><td>02052</td><td>New</td><td>12</td><td>12,018.75</td></tr><tr><td>9fda6ccc38474f2943ba1e15e4c21336cb018dcee7a8d453aea8867df0b443b7</td><td>104e2d7c04523ef6441573cb6454b5b0c82c8ec42d3d4cd7561126737454feae</td><td>1754997736379</td><td>92121</td><td>New</td><td>12</td><td>12,017.33</td></tr><tr><td>a95ccbcc258bcde7a5a5c2e6f8a856b459389a96b3476ef7cc4b555e58c03534</td><td>923af3da9b48c6faedffcf5b9cd5a51cef13e4517dd1b6c0327799208205d037</td><td>1753479792516</td><td>6756</td><td>New</td><td>12</td><td>12,017.33</td></tr><tr><td>a5a5070e5d1f784c3b977ce1f4c419d3c53ab80fbfbc42a71a86c0f7b7b3e9af</td><td>25b7c6e3cbb50889e1d4dc932492f996685401bdc5bc4172c9748575c3fee7bf</td><td>1758153428453</td><td>01915</td><td>New</td><td>12</td><td>12,016.92</td></tr><tr><td>d6d8760ffb2e4f133081d2b1ae54eb6cfbf8f2418c8917b936a056934dac14b7</td><td>923af3da9b48c6faedffcf5b9cd5a51cef13e4517dd1b6c0327799208205d037</td><td>1753479776650</td><td>5699</td><td>New</td><td>12</td><td>12,016.75</td></tr></tbody></table>
+  <div class="risk">
+    <strong>UC3 limitation:</strong> the shortlist is extremely narrow. That is useful for a POC review,
+    but it also means recall is not established. UC3 may miss slower or lower-velocity geographic abuse.
+  </div>
+
+  <h2>UC4 Detailed Findings</h2>
+  <p>
+    UC4 targets card-level spread across devices, accounts, ZIPs, and physical-card identifiers. The
+    active expanded output, <code>results/uc4_event_based/uc4_consolidated_sml_results_all_3610.csv</code>, contains
+    3,610 rows. The stricter high-confidence UC4 file contains
+    250 rows. Both are useful, but they answer different questions: the 250-row file is
+    better for immediate analyst review, while the 3,610-row file is better for coverage and cluster
+    analysis.
+  </p>
+  <p>
+    Mean devices per card in 24 hours is 1.79; mean transactions per card in 24 hours is 3.09; median seconds since previous same-card event is 47,230.98. UC4 has 2,034
+    unique UC4 card tokens and 2,116 unique devices in the expanded output.
+    The broader size is not a defect by itself. It reflects that UC4 is capturing several sub-patterns,
+    not one narrow signature.
+  </p>
+  <p>
+    The high-confidence UC4 subset previously showed a very strong front-of-file card cluster pattern.
+    The expanded output preserves that operational story while adding weaker, lower-overlap rows. For
+    review work, analysts should sort by overlap count and card token first, then inspect device spread,
+    physical-card spread, funding source, and recent failure behavior.
+  </p>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/uc4_top_card_clusters.png" alt="Largest UC4 card clusters in the expanded 3,610-row consolidated output." /><figcaption>Largest UC4 card clusters in the expanded 3,610-row consolidated output.</figcaption></figure>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/uc4_time_spacing_histogram.png" alt="UC4 same-card event spacing distribution, clipped at one hour for readability." /><figcaption>UC4 same-card event spacing distribution, clipped at one hour for readability.</figcaption></figure>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/uc4_candidate_score_histogram.png" alt="UC4 candidate score distribution for the expanded consolidated output." /><figcaption>UC4 candidate score distribution for the expanded consolidated output.</figcaption></figure>
+  <figure><img src="../docs/consolidated_uc1_uc3_uc4_report_assets/uc4_decline_rate_by_funding.png" alt="UC4 mean decline rate by funding source in the expanded output." /><figcaption>UC4 mean decline rate by funding source in the expanded output.</figcaption></figure>
+  <table><thead><tr><th>Metric</th><th>Mean</th><th>Median</th><th>P90</th><th>Max</th></tr></thead><tbody><tr><td>devices_per_card_24h</td><td>1.79</td><td>1</td><td>2</td><td>39</td></tr><tr><td>txns_per_card_24h</td><td>3.09</td><td>1</td><td>7</td><td>42</td></tr><tr><td>failed_txns_card_24h</td><td>1.13</td><td>0</td><td>3</td><td>26</td></tr><tr><td>decline_rate_card_24h</td><td>0.27</td><td>0</td><td>1</td><td>1</td></tr><tr><td>seconds_since_prev_card_event</td><td>303,684.80</td><td>47,230.98</td><td>844,092.65</td><td>13,324,644.44</td></tr><tr><td>candidate_score</td><td>1,395.11</td><td>805</td><td>2,763.60</td><td>9,145.56</td></tr></tbody></table>
+  <table><thead><tr><th>Card Token</th><th>Rows</th><th>Mean Overlap</th><th>Mean Amount</th><th>Mean Devices 24h</th><th>Mean Decline Rate</th></tr></thead><tbody><tr><td>560424:1659:02043</td><td>93</td><td>1.48</td><td>12.52</td><td>1.91</td><td>0.0127</td></tr><tr><td>124348:9317:01841</td><td>70</td><td>3.01</td><td>4.77</td><td>2.06</td><td>0.1074</td></tr><tr><td>629017:0703:02482</td><td>39</td><td>8.72</td><td>16</td><td>21.59</td><td>0.0769</td></tr><tr><td>168988:1480:01543</td><td>36</td><td>1.89</td><td>6</td><td>2</td><td>0.2220</td></tr><tr><td>981557:4252:02131</td><td>32</td><td>4.84</td><td>58.54</td><td>4.03</td><td>0</td></tr><tr><td>275156:1182:02912</td><td>28</td><td>8.29</td><td>10</td><td>16.50</td><td>0.0784</td></tr><tr><td>656744:9208:02903</td><td>26</td><td>4.62</td><td>99.88</td><td>2.42</td><td>0</td></tr><tr><td>580306:7677:02114</td><td>24</td><td>5.21</td><td>58.62</td><td>2.71</td><td>0.8768</td></tr></tbody></table>
+  <h3>UC4 Entity Concentration</h3>
+  <table><thead><tr><th>UC4 Card Token</th><th>Rows</th><th>Share Of UC4 Expanded</th></tr></thead><tbody><tr><td>560424:1659:02043</td><td>93</td><td>2.5762%</td></tr><tr><td>124348:9317:01841</td><td>70</td><td>1.9391%</td></tr><tr><td>629017:0703:02482</td><td>39</td><td>1.0803%</td></tr><tr><td>168988:1480:01543</td><td>36</td><td>0.9972%</td></tr><tr><td>981557:4252:02131</td><td>32</td><td>0.8864%</td></tr><tr><td>275156:1182:02912</td><td>28</td><td>0.7756%</td></tr><tr><td>656744:9208:02903</td><td>26</td><td>0.7202%</td></tr><tr><td>580306:7677:02114</td><td>24</td><td>0.6648%</td></tr></tbody></table>
+  <table><thead><tr><th>Physical Card Token</th><th>Rows</th><th>Share Of UC4 Expanded</th></tr></thead><tbody><tr><td>560424:1659</td><td>93</td><td>2.5762%</td></tr><tr><td>124348:9317</td><td>70</td><td>1.9391%</td></tr><tr><td>629017:0703</td><td>42</td><td>1.1634%</td></tr><tr><td>168988:1480</td><td>36</td><td>0.9972%</td></tr><tr><td>981557:4252</td><td>32</td><td>0.8864%</td></tr><tr><td>275156:1182</td><td>31</td><td>0.8587%</td></tr><tr><td>656744:9208</td><td>26</td><td>0.7202%</td></tr><tr><td>580306:7677</td><td>24</td><td>0.6648%</td></tr></tbody></table>
+  <h3>UC4 Front-Of-File Examples</h3>
+  <table><thead><tr><th>purchaseId</th><th>cardTokenUc4</th><th>physicalCardToken</th><th>zipCode</th><th>fundingSource</th><th>overlap_count</th><th>candidate_score</th></tr></thead><tbody><tr><td>bb773aaac3024c43d31bfb468015ef8c0816c54ad3cb3b5b1670f89f27346967</td><td>275156:1182:02912</td><td>275156:1182</td><td>02912</td><td>New</td><td>9</td><td>9,145.56</td></tr><tr><td>061dc33cca8714fd6f9ca380104e2ac9886b5dd0dce01e74edecb5fa49946716</td><td>275156:1182:02912</td><td>275156:1182</td><td>02912</td><td>New</td><td>9</td><td>9,133.67</td></tr><tr><td>adacdd2cbb0cd0c9ff5ffc75a4d61a07577ce45fc3920d720f6f0b9a276a3a54</td><td>275156:1182:02912</td><td>275156:1182</td><td>02912</td><td>New</td><td>9</td><td>9,132.56</td></tr><tr><td>606abca1060554f111494cd84b99a654aa29736b2973e55849bef7e135af384b</td><td>275156:1182:02912</td><td>275156:1182</td><td>02912</td><td>New</td><td>9</td><td>9,126.11</td></tr><tr><td>e5a74f4fa479a5c7e65f4c136748fb969ec1fa0cbd69f548e0a2cc5f9ffd1906</td><td>629017:0703:02482</td><td>629017:0703</td><td>02482</td><td>New</td><td>9</td><td>9,102.22</td></tr><tr><td>1b8ca2cfb3972b3dc7f631aefca7e115acc6c1f6281b6be4851270c4032c1767</td><td>629017:0703:02482</td><td>629017:0703</td><td>02482</td><td>New</td><td>9</td><td>9,102</td></tr><tr><td>e964f2a2abb8e32a743274773a595eeaddbe5c32f1bbfa98f1706111a1b6bfc8</td><td>275156:1182:02912</td><td>275156:1182</td><td>02912</td><td>New</td><td>9</td><td>9,098</td></tr><tr><td>e8d4d08194658e21ae5024d306ad90328bd3c588e9639771cf5205de5d7b2b29</td><td>629017:0703:02482</td><td>629017:0703</td><td>02482</td><td>New</td><td>9</td><td>9,094.78</td></tr></tbody></table>
+  <div class="risk">
+    <strong>UC4 limitation:</strong> the expanded output is not uniformly high confidence. Some rows have
+    much weaker model agreement than the 250-row file. UC4 should be reviewed as a cluster investigation
+    queue, not as 3,610 equally severe events.
+  </div>
+
+  <h2>Operational Review Guidance</h2>
+  <p>
+    The recommended workflow is simple and defensible. First, sort each use case by model overlap and
+    average rank. Second, group by the primary entity: device for UC1 and UC3, card token and physical
+    card token for UC4. Third, review the rolling-window features instead of relying on raw score values.
+    Fourth, connect events back to account, merchant, and payment outcomes before making decisions.
+  </p>
+  <ul>
+    <li>UC1 triage key: deviceId, cards per device, new-card windows, decline rate, Pattern LOW/HIGH.</li>
+    <li>UC3 triage key: deviceId, ZIP diversity in 10 minutes, failed transactions, decline rate, seconds since prior event.</li>
+    <li>UC4 triage key: cardTokenUc4, physicalCardToken, devices per card, same-physical-card multi-ZIP behavior, funding source, overlap.</li>
+  </ul>
+
+  <h2>Quality Controls And Traceability</h2>
+  <p>
+    The strongest control in the current package is reproducibility from local artifacts. The report is
+    generated from the CSV outputs rather than hand-entered summary numbers. The second control is the
+    separation between rule flags, model scores, and final ranking. Keeping those fields separate makes
+    it easier to audit why a row appears in the report and prevents the narrative from hiding weak spots.
+  </p>
+  <p>
+    The weakest control is the lack of confirmed fraud labels in this workspace. Without labels, the POC
+    cannot produce a measured precision or recall statement. That is not a reporting issue; it is a data
+    limitation. The right next validation step is to sample reviewed events by overlap band and entity
+    cluster, then compare analyst disposition or chargeback outcomes back to the current rankings.
+  </p>
+
+  <h2>What Not To Overclaim</h2>
+  <p>
+    These reports should not claim measured fraud precision, recall, AUC, or financial loss prevention
+    unless confirmed labels are added later. The POC shows that the feature engineering and SML model
+    suite can produce coherent suspicious-event queues. It does not establish that every row is fraudulent
+    or that unlisted rows are safe.
+  </p>
+  <ul>
+    <li>Do not compare raw OOSPCA, REPCA, HBA, and ECOD scores directly across families.</li>
+    <li>Do not treat Pattern LOW/HIGH flags as ground-truth fraud labels.</li>
+    <li>Do not treat UC4 expanded rows as equal in severity to UC4 high-confidence rows.</li>
+    <li>Do not use these outputs for automated blocking without additional policy and validation controls.</li>
+  </ul>
+
+  <h2>Source Artifacts</h2>
+  <p>
+    Main files used for this consolidated report:
+  </p>
+  <ul>
+    <li><code>results/uc1_event_based/uc1_event_consolidated_results.csv</code></li>
+    <li><code>results/uc3_event_based/uc3_consolidated_sml_results.csv</code></li>
+    <li><code>results/uc4_event_based/uc4_consolidated_sml_results_all_3610.csv</code></li>
+    <li><code>results/uc4_event_based/uc4_consolidated_sml_results.csv</code></li>
+    <li><code>results/uc1_event_based/uc1_event_feature_matrix_ruleflagged.csv</code></li>
+    <li><code>results/uc3_event_based/uc3_event_feature_matrix_ruleflagged.csv</code></li>
+    <li><code>results/uc4_event_based/uc4_event_feature_matrix_ruleflagged.csv</code></li>
+  </ul>
+</body>
+</html>
